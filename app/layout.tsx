@@ -1,21 +1,13 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import "./globals.css";
 import Header from "@/components/header";
-
-const inter = Inter({ subsets: ["latin"] });
-
-export const metadata: Metadata = {
-  title: "TradieConnects | NZ's Trade Marketplace",
-  description: "Connecting local Kiwi tradies with homeowners.",
-};
+import Footer from "@/components/footer"; // 1. Add this import
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${inter.className} bg-[#0f172a] text-slate-50 antialiased`}>
+    <html lang="en">
+      <body className="bg-[#020617] text-white">
         <Header />
-        {children}
+        <main>{children}</main>
+        <Footer /> {/* 2. Add this tag here */}
       </body>
     </html>
   );
