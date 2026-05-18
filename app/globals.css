@@ -3,31 +3,29 @@
 @tailwind utilities;
 
 :root {
-  --bg-main: #020617; /* Deep Premium Navy */
-  --bg-card: #0f172a; /* Slightly lighter navy for cards/inputs */
-  --accent: #ea580c;  /* NZ Safety Orange */
+  --bg-main: #020617;
+  --bg-card: #0f172a;
 }
 
 body {
-  background-color: var(--bg-main) !important;
-  color: #f8fafc !important; /* Off-white text for everything */
-  margin: 0;
+  background-color: var(--bg-main);
+  color: #f8fafc;
 }
 
-/* Force all text on all pages to be visible */
-h1, h2, h3, p, span, div, input, textarea {
-  color: #f8fafc !important;
-}
-
-/* Force all Inputs and Textareas to look the same on every page */
-input, textarea {
+/* Global input defaults across all pages */
+input, textarea, select {
   background-color: var(--bg-card) !important;
+  color: #ffffff !important;
   border: 1px solid #1e293b !important;
   border-radius: 12px !important;
   padding: 12px 16px !important;
-  outline: none !important;
+  outline: none;
 }
 
-input:focus {
-  border-color: var(--accent) !important;
+input:focus, textarea:focus {
+  border-color: #ea580c !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #64748b !important;
 }
