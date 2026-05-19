@@ -3,7 +3,6 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
-// Import your original AuthProvider here if you have one (e.g., Supabase, NextAuth)
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -14,13 +13,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${inter.className} bg-[#020617] text-slate-50 antialiased min-h-screen flex flex-col`}>
-        {/* If you had something like <AuthProvider> or <SessionProvider>, place it here */}
-          <Header />
-          <main className="flex-grow">{children}</main>
-          <Footer />
-        {/* </AuthProvider> */}
+    <html lang="en" className="dark scroll-smooth">
+      <body className={`${inter.className} bg-[#020617] text-slate-100 antialiased min-h-screen flex flex-col`}>
+        {/* The Header is now fixed at the top for all pages */}
+        <Header />
+        
+        {/* flex-grow ensures the footer stays at the bottom even on short pages */}
+        <main className="flex-grow w-full">
+          {children}
+        </main>
+        
+        <Footer />
       </body>
     </html>
   );
