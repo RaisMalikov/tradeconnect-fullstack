@@ -1,4 +1,23 @@
-return (
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+
+// ... (Keep your existing types and functions here: Profile, FileItem, loadProfile, saveProfile, uploadAvatar, etc.)
+
+export default function ProfilePage() {
+  // ... (Your existing state and functions remain exactly the same)
+
+  if (loading) {
+    return <main className="p-8 min-h-screen text-white">Loading...</main>;
+  }
+
+  if (!profile) {
+    return <main className="p-8 min-h-screen text-white">{message}</main>;
+  }
+
+  return (
     <main className="mx-auto max-w-6xl p-8 min-h-screen">
       {/* Header Section */}
       <div className="mb-12 flex flex-col md:flex-row md:justify-between md:items-center gap-6">
@@ -73,3 +92,4 @@ return (
       {message && <div className="mt-6 p-4 bg-slate-900 border border-slate-700 rounded-xl text-slate-300">{message}</div>}
     </main>
   );
+}
