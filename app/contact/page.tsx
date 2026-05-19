@@ -46,7 +46,7 @@ export default function ContactPage() {
             </div>
             <div>
               <h3 className="text-xl font-bold">Email</h3>
-              <p className="text-slate-400">support@tradieconnects.co.nz</p>
+              <p className="text-slate-400">info@tradieconnects.co.nz</p>
             </div>
           </div>
         </div>
