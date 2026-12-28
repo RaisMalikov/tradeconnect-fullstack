@@ -1,4 +1,5 @@
 "use client";
+import { NZ_TRADE_GROUPS } from "@/lib/trades";
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -316,13 +317,15 @@ export default function ProfilePage() {
                       onChange={e => setCompanyInfo({...companyInfo, trade_type: e.target.value})}
                       className="w-full bg-slate-950 border border-slate-800 p-3.5 rounded-xl text-white focus:border-orange-500 outline-none text-sm font-bold appearance-none cursor-pointer"
                     >
-                      <option value="Carpentry (LBP)">Carpentry (LBP Approved)</option>
-                      <option value="Electrical (EWRB)">Electrical Engineering (EWRB Certified)</option>
-                      <option value="Plumbing & Gas (PGDB)">Plumbing, Gasfitting & Drainlaying (PGDB)</option>
-                      <option value="Bricklaying (LBP)">Bricklaying & Blocklaying (LBP)</option>
-                      <option value="Roofing (LBP)">Roofing Specialists (LBP)</option>
-                      <option value="Scaffolding">Scaffolding & Access Rigging</option>
-                      <option value="General Labour">General On-Site Demolition & Labour</option>
+                      {NZ_TRADE_GROUPS.map((group) => (
+                        <optgroup key={group.category} label={group.category} className="bg-slate-950 text-slate-400">
+                          {group.trades.map((trade) => (
+                            <option key={trade.value} value={trade.value} className="bg-slate-950 text-white">
+                              {trade.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
                     </select>
                   </div>
 
