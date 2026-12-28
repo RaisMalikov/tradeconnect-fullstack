@@ -6,43 +6,130 @@ import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [infoMsg, setInfoMsg] = useState("");
 
-  async function handleLogin(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setErrorMsg("");
+    setInfoMsg("");
 
-    const { error } = await supabase.auth.signInWithPassword({
+    if (mode === "signin") {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        setErrorMsg(error.message);
+        setLoading(false);
+      } else {
+        router.push("/profile");
+      }
+      return;
+    }
+
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/profile`,
+        data: {
+          full_name: fullName.trim(),
+        },
+      },
     });
 
     if (error) {
       setErrorMsg(error.message);
       setLoading(false);
-    } else {
+    } else if (data.session) {
       router.push("/profile");
+    } else {
+      setInfoMsg("Account created! Please check your email to confirm your account, then sign in.");
+      setLoading(false);
     }
   }
 
   return (
     <main className="flex items-center justify-center min-h-[80vh] px-4">
       <div className="bg-[#0f172a] p-8 rounded-3xl border border-slate-800 shadow-2xl w-full max-w-md">
-        <h1 className="text-3xl font-black text-white mb-6 text-center">Welcome Back</h1>
-        
+        <div className="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl mb-6 border border-slate-800">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("signin");
+              setErrorMsg("");
+              setInfoMsg("");
+            }}
+            className={`py-2.5 rounded-lg text-sm font-bold transition-all ${
+              mode === "signin"
+                ? "bg-orange-600 text-white"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("signup");
+              setErrorMsg("");
+              setInfoMsg("");
+            }}
+            className={`py-2.5 rounded-lg text-sm font-bold transition-all ${
+              mode === "signup"
+                ? "bg-orange-600 text-white"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            Create Account
+          </button>
+        </div>
+
+        <h1 className="text-3xl font-black text-white mb-6 text-center">
+          {mode === "signin" ? "Welcome Back" : "Create Account"}
+        </h1>
+
         {errorMsg && (
           <p className="bg-red-500/10 text-red-500 p-3 rounded-lg mb-4 text-sm text-center font-bold">
             {errorMsg}
           </p>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        {infoMsg && (
+          <p className="bg-emerald-500/10 text-emerald-400 p-3 rounded-lg mb-4 text-sm text-center font-bold">
+            {infoMsg}
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === "signup" && (
+            <div>
+              <label className="block text-sm font-bold text-slate-400 mb-2">
+                Full Name
+              </label>
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="John Smith"
+                className="w-full bg-slate-900 border border-slate-700 p-4 rounded-xl text-white outline-none focus:border-orange-500 transition-all"
+              />
+            </div>
+          )}
+
           <div>
-            <label className="block text-sm font-bold text-slate-400 mb-2">Email</label>
+            <label className="block text-sm font-bold text-slate-400 mb-2">
+              Email
+            </label>
             <input
               type="email"
               required
@@ -51,22 +138,33 @@ export default function LoginPage() {
               className="w-full bg-slate-900 border border-slate-700 p-4 rounded-xl text-white outline-none focus:border-orange-500 transition-all"
             />
           </div>
+
           <div>
-            <label className="block text-sm font-bold text-slate-400 mb-2">Password</label>
+            <label className="block text-sm font-bold text-slate-400 mb-2">
+              Password
+            </label>
             <input
               type="password"
               required
+              minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full bg-slate-900 border border-slate-700 p-4 rounded-xl text-white outline-none focus:border-orange-500 transition-all"
             />
           </div>
+
           <button
             type="submit"
             disabled={loading}
             className="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-4 rounded-xl transition-all mt-4"
           >
-            {loading ? "Signing in..." : "Sign In"}
+            {loading
+              ? mode === "signin"
+                ? "Signing in..."
+                : "Creating account..."
+              : mode === "signin"
+                ? "Sign In"
+                : "Create Account"}
           </button>
         </form>
       </div>
