@@ -1,37 +1,48 @@
-import Link from 'next/link'
+import Link from "next/link";
 
 export default function Footer() {
+  const currentYear = new Date().getFullYear();
+
   return (
-    <footer className="bg-[#020617] border-t border-slate-800 pt-16 pb-8 mt-20">
-      <div className="container mx-auto px-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
-          <div>
-            <h3 className="text-white font-black mb-4 uppercase tracking-widest text-sm">TradieConnects</h3>
-            <p className="text-slate-400 text-sm leading-relaxed">
-              New Zealand's premium marketplace for trusted tradespeople and quality homeowners.
-            </p>
-          </div>
-          <div>
-            <h4 className="text-white font-bold mb-4">Quick Links</h4>
-            <ul className="space-y-2 text-slate-400 text-sm">
-              {/* Adding 'as any' stops Next.js from strictly checking the route during compilation */}
-              <li><Link href={"/jobs" as any} className="hover:text-orange-500">Browse Jobs</Link></li>
-              <li><Link href={"/tradies" as any} className="hover:text-orange-500">Find Tradies</Link></li>
-              <li><Link href={"/contact" as any} className="hover:text-orange-500">Contact Us</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-white font-bold mb-4">Legal</h4>
-            <ul className="space-y-2 text-slate-400 text-sm">
-              <li><Link href={"/terms" as any} className="hover:text-orange-500">Terms of Service</Link></li>
-              <li><Link href={"/privacy" as any} className="hover:text-orange-500">Privacy Policy</Link></li>
-            </ul>
-          </div>
+    <footer className="w-full bg-[#020617] border-t border-slate-800/80 py-12 px-6 mt-auto">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
+        
+        {/* Brand Column */}
+        <div className="col-span-1 md:col-span-2">
+          <Link href="/" className="text-white font-black uppercase tracking-wider text-xl">
+            Trade<span className="text-orange-500">Connect</span>
+          </Link>
+          <p className="text-slate-400 text-sm mt-4 max-w-sm">
+            New Zealand's dedicated network connecting builders, homeowners, and certified subcontractors across Auckland, Wellington, and beyond.
+          </p>
         </div>
-        <div className="border-t border-slate-900 pt-8 text-center text-slate-500 text-xs">
-          © 2026 TradieConnects NZ. All rights reserved.
+
+        {/* Quick Links */}
+        <div>
+          <h3 className="text-white font-bold uppercase tracking-wider text-sm mb-4">Platform</h3>
+          <ul className="flex flex-col gap-2 text-sm text-slate-400">
+            <li><Link href="/jobs" className="hover:text-orange-500 transition-colors">Browse Jobs</Link></li>
+            <li><Link href="/directory" className="hover:text-orange-500 transition-colors">Tradie Directory</Link></li>
+            <li><Link href="/login" className="hover:text-orange-500 transition-colors">Post a Tender</Link></li>
+          </ul>
+        </div>
+
+        {/* Support */}
+        <div>
+          <h3 className="text-white font-bold uppercase tracking-wider text-sm mb-4">Support</h3>
+          <ul className="flex flex-col gap-2 text-sm text-slate-400">
+            <li><Link href="/contact" className="hover:text-orange-500 transition-colors">Contact Us</Link></li>
+            <li><Link href="/terms" className="hover:text-orange-500 transition-colors">Terms of Service</Link></li>
+            <li><Link href="/privacy" className="hover:text-orange-500 transition-colors">Privacy Policy</Link></li>
+          </ul>
         </div>
       </div>
+
+      <div className="max-w-6xl mx-auto mt-12 pt-8 border-t border-slate-800/80 text-center md:text-left flex flex-col md:flex-row justify-between items-center">
+        <p className="text-slate-500 text-xs">
+          &copy; {currentYear} TradeConnect NZ. All rights reserved.
+        </p>
+      </div>
     </footer>
-  )
+  );
 }

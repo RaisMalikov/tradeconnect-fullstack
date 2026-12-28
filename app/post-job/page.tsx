@@ -1,204 +1,232 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { User } from "@supabase/supabase-js";
 
 export default function PostJobPage() {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [tradeRequired, setTradeRequired] = useState("");
-  const [location, setLocation] = useState("");
-  const [budget, setBudget] = useState("");
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [formData, setFormData] = useState({
+    title: "",
+    trade_type: "Builder",
+    location: "",
+    budget: "",
+    description: "",
+  });
+  
+  // New state for handling multiple files incrementally
   const [files, setFiles] = useState<File[]>([]);
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  function handleFilesChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const selectedFiles = Array.from(e.target.files || []);
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        router.push("/login");
+      } else {
+        setUser(session.user);
+      }
+      setIsAuthLoading(false);
+    };
+    checkAuth();
+  }, [router]);
 
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "application/pdf",
-    ];
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
 
-    const validFiles = selectedFiles.filter((file) => {
-      const isAllowedType = allowedTypes.includes(file.type);
-      const isAllowedSize = file.size <= 10 * 1024 * 1024;
-
-      return isAllowedType && isAllowedSize;
-    });
-
-    if (validFiles.length !== selectedFiles.length) {
-      setMessage("Some files were skipped. Only JPG, PNG, WEBP, and PDF under 10MB are allowed.");
+  // UPDATED: Append new files to the existing array instead of replacing them
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const newFiles = Array.from(e.target.files);
+      setFiles((prevFiles) => [...prevFiles, ...newFiles]);
+      // Reset input value so the same file can be selected again if removed
+      e.target.value = ""; 
     }
+  };
 
-    setFiles(validFiles);
-  }
+  // NEW: Function to remove a single file from the list before uploading
+  const removeFile = (indexToRemove: number) => {
+    setFiles((prevFiles) => prevFiles.filter((_, index) => index !== indexToRemove));
+  };
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setMessage("Posting job...");
+    setIsSubmitting(true);
+    setError(null);
 
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
+    const uploadedAttachments = [];
 
-    if (userError || !user) {
-      setMessage("Please log in first.");
-      setLoading(false);
-      return;
+    // 1. Upload all selected files to Supabase Storage
+    if (files.length > 0) {
+      for (const file of files) {
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+        const filePath = `job-attachments/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('attachments')
+          .upload(filePath, file);
+
+        if (uploadError) {
+          setError(`Failed to upload ${file.name}: ${uploadError.message}`);
+          setIsSubmitting(false);
+          return;
+        }
+
+        // Get public URL and store file metadata
+        const { data: { publicUrl } } = supabase.storage
+          .from('attachments')
+          .getPublicUrl(filePath);
+          
+        uploadedAttachments.push({
+          name: file.name,
+          url: publicUrl,
+          type: file.type,
+        });
+      }
     }
 
-    const { data: jobData, error: jobError } = await supabase
+    // 2. Insert the Job into the database, including the attachments array
+    const { data, error: insertError } = await supabase
       .from("jobs")
-      .insert({
-        user_id: user.id,
-        title,
-        description,
-        trade_required: tradeRequired,
-        location,
-        budget: budget ? Number(budget) : null,
-      })
-      .select("id")
+      .insert([
+        {
+          title: formData.title,
+          trade_type: formData.trade_type,
+          location: formData.location,
+          budget: formData.budget,
+          description: formData.description,
+          user_id: user?.id,
+          attachments: uploadedAttachments, 
+        }
+      ])
+      .select()
       .single();
 
-    if (jobError || !jobData) {
-      setMessage(jobError?.message || "Could not create job.");
-      setLoading(false);
-      return;
+    if (insertError) {
+      setError(insertError.message);
+      setIsSubmitting(false);
+    } else {
+      router.push(`/jobs/${data.id}`);
     }
+  };
 
-    for (const file of files) {
-      const safeFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-      const filePath = `${user.id}/${jobData.id}/${Date.now()}-${safeFileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("job-files")
-        .upload(filePath, file);
-
-      if (uploadError) {
-        setMessage(uploadError.message);
-        setLoading(false);
-        return;
-      }
-
-      const { data: publicUrlData } = supabase.storage
-        .from("job-files")
-        .getPublicUrl(filePath);
-
-      const { error: fileRecordError } = await supabase.from("job_files").insert({
-        job_id: jobData.id,
-        user_id: user.id,
-        file_name: file.name,
-        file_path: filePath,
-        file_type: file.type,
-        file_size: file.size,
-        public_url: publicUrlData.publicUrl,
-      });
-
-      if (fileRecordError) {
-        setMessage(fileRecordError.message);
-        setLoading(false);
-        return;
-      }
-    }
-
-    setTitle("");
-    setDescription("");
-    setTradeRequired("");
-    setLocation("");
-    setBudget("");
-    setFiles([]);
-    setMessage("Job posted successfully.");
-    setLoading(false);
-  }
+  if (isAuthLoading) return <div className="min-h-screen flex items-center justify-center text-slate-400 bg-[#020617]">Verifying access...</div>;
+  if (!user) return null;
 
   return (
-    <main className="mx-auto max-w-2xl p-6 text-black">
-      <h1 className="mb-6 text-3xl font-bold">Post a Job</h1>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <input
-          className="w-full rounded border p-3"
-          placeholder="Job title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-        />
-
-        <textarea
-          className="w-full rounded border p-3"
-          placeholder="Describe the job"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows={5}
-        />
-
-        <input
-          className="w-full rounded border p-3"
-          placeholder="Trade required"
-          value={tradeRequired}
-          onChange={(e) => setTradeRequired(e.target.value)}
-        />
-
-        <input
-          className="w-full rounded border p-3"
-          placeholder="Location"
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-        />
-
-        <input
-          className="w-full rounded border p-3"
-          placeholder="Budget"
-          type="number"
-          value={budget}
-          onChange={(e) => setBudget(e.target.value)}
-        />
-
-        <div>
-          <label className="mb-2 block font-semibold">
-            Upload job photos or PDF
-          </label>
-          <input
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,application/pdf"
-            onChange={handleFilesChange}
-            className="w-full rounded border p-3"
-          />
-          <p className="mt-1 text-sm text-slate-500">
-            Allowed: JPG, PNG, WEBP, PDF. Max 10MB each.
-          </p>
+    <div className="flex flex-col items-center py-16 px-6 min-h-screen bg-[#020617]">
+      <div className="w-full max-w-2xl">
+        <div className="mb-8">
+          <h1 className="text-3xl font-black uppercase tracking-tight text-white mb-2">
+            Post a <span className="text-orange-500">New Tender</span>
+          </h1>
+          <p className="text-slate-400 text-sm">Fill out the details below to attract the best local tradespeople.</p>
         </div>
 
-        {files.length > 0 && (
-          <div className="rounded border bg-slate-50 p-3 text-sm">
-            <p className="font-semibold">Selected files:</p>
-            <ul className="mt-2 list-disc pl-5">
-              {files.map((file) => (
-                <li key={file.name}>
-                  {file.name} — {(file.size / 1024 / 1024).toFixed(2)} MB
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <div className="bg-slate-900/60 border border-slate-800 p-8 rounded-2xl shadow-xl">
+          {error && <div className="bg-red-500/10 border border-red-500/50 text-red-400 p-4 rounded-lg text-sm mb-6">{error}</div>}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded bg-blue-600 px-5 py-3 font-semibold text-white disabled:opacity-50"
-        >
-          {loading ? "Posting..." : "Post Job"}
-        </button>
-      </form>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Job Title</label>
+              <input type="text" name="title" required value={formData.title} onChange={handleChange} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white focus:outline-none focus:border-orange-500 transition-colors" placeholder="e.g. Urgent Roof Repair" />
+            </div>
 
-      {message && <p className="mt-4">{message}</p>}
-    </main>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Trade Type</label>
+                <select name="trade_type" value={formData.trade_type} onChange={handleChange} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white focus:outline-none focus:border-orange-500 transition-colors">
+                  <option value="Builder">Builder</option>
+                  <option value="Bricklaying / Blocklaying">Bricklaying / Blocklaying</option>
+                  <option value="Carpentry">Carpentry</option>
+                  <option value="Concreting">Concreting</option>
+                  <option value="Drainlaying">Drainlaying</option>
+                  <option value="Electrical">Electrical</option>
+                  <option value="Fencing">Fencing</option>
+                  <option value="Flooring">Flooring</option>
+                  <option value="Glazing">Glazing</option>
+                  <option value="HVAC / Air Conditioning">HVAC / Air Conditioning</option>
+                  <option value="Landscaping">Landscaping</option>
+                  <option value="Painting & Decorating">Painting & Decorating</option>
+                  <option value="Plasterboard Fixing">Plasterboard Fixing</option>
+                  <option value="Plasterboard Stopping">Plasterboard Stopping</option>
+                  <option value="Plumbing">Plumbing</option>
+                  <option value="Roofing">Roofing</option>
+                  <option value="Scaffolding">Scaffolding</option>
+                  <option value="Tiling">Tiling</option>
+                  <option value="Waterproofing">Waterproofing</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Location</label>
+                <input type="text" name="location" required value={formData.location} onChange={handleChange} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white focus:outline-none focus:border-orange-500 transition-colors" placeholder="e.g. Auckland CBD" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Budget Estimate</label>
+              <input type="text" name="budget" required value={formData.budget} onChange={handleChange} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white focus:outline-none focus:border-orange-500 transition-colors" placeholder="e.g. $500 - $1000 or Hourly Rate" />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Scope of Work</label>
+              <textarea name="description" required rows={5} value={formData.description} onChange={handleChange} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white focus:outline-none focus:border-orange-500 transition-colors resize-none" placeholder="Describe the job in detail..."></textarea>
+            </div>
+            
+            {/* Multiple File Upload Section */}
+            <div className="border border-dashed border-slate-700 bg-slate-950/50 p-6 rounded-lg text-center hover:border-orange-500/50 transition-colors">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 cursor-pointer">
+                Attach Photos & Plans (Optional)
+              </label>
+              
+              {/* File Input */}
+              <input 
+                type="file" 
+                multiple
+                accept="image/*,.pdf,.doc,.docx"
+                onChange={handleFileChange}
+                className="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:uppercase file:tracking-wider file:bg-orange-500/10 file:text-orange-500 hover:file:bg-orange-500/20 transition-colors cursor-pointer"
+              />
+              
+              {/* List of Selected Files */}
+              {files.length > 0 && (
+                <div className="mt-4 text-left bg-slate-900/50 p-4 rounded-lg inline-block w-full">
+                  <p className="text-xs font-bold text-slate-300 mb-3 uppercase tracking-wider border-b border-slate-800 pb-2">Selected Files ({files.length}):</p>
+                  <ul className="space-y-2">
+                    {files.map((f, i) => (
+                      <li key={i} className="flex items-center justify-between bg-slate-950 border border-slate-800 p-2 rounded">
+                        <span className="text-xs text-slate-400 truncate max-w-[80%]">{f.name}</span>
+                        <button 
+                          type="button" 
+                          onClick={() => removeFile(i)}
+                          className="text-red-500 hover:text-red-400 text-xs font-bold px-2 py-1 bg-red-500/10 rounded"
+                        >
+                          ✕
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <hr className="border-slate-800 my-2" />
+
+            <button type="submit" disabled={isSubmitting} className="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-4 rounded-lg transition-all uppercase tracking-wider text-sm disabled:opacity-50 shadow-[0_0_15px_rgba(234,88,12,0.2)]">
+              {isSubmitting ? "Uploading Files & Publishing..." : "Post Tender"}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
   );
 }
