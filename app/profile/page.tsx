@@ -129,6 +129,8 @@ export default function ProfilePage() {
       else if (existingColumns.includes("avatar_url")) payload.avatar_url = companyInfo.logo_url;
 
       if (existingColumns.includes("phone")) payload.phone = companyInfo.phone;
+      if (existingColumns.includes("role")) payload.role = "tradie";
+      if (existingColumns.includes("trade_categories")) payload.trade_categories = companyInfo.trade_type;
       if (existingColumns.includes("trade_type")) payload.trade_type = companyInfo.trade_type;
       if (existingColumns.includes("nz_region")) payload.nz_region = companyInfo.nz_region;
       if (existingColumns.includes("service_radius")) payload.service_radius = parseInt(companyInfo.service_radius) || 25;
@@ -367,7 +369,7 @@ export default function ProfilePage() {
               <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
                   <h2 className="text-xl font-extrabold tracking-tight text-slate-200">Active Worksites & Tenders</h2>
-                  <Link href="/jobs/new" className="bg-orange-600 hover:bg-orange-500 text-xs font-black py-2.5 px-4 rounded-xl tracking-wider transition-all uppercase whitespace-nowrap">
+                  <Link href="/post-job" className="bg-orange-600 hover:bg-orange-500 text-xs font-black py-2.5 px-4 rounded-xl tracking-wider transition-all uppercase whitespace-nowrap">
                     + Launch New Work Site Callout
                   </Link>
                 </div>
