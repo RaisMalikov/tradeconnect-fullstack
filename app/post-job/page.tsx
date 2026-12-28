@@ -1,4 +1,5 @@
 "use client";
+import { NZ_TRADE_GROUPS } from "@/lib/trades";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -14,7 +15,7 @@ export default function PostJobPage() {
 
   const [formData, setFormData] = useState({
     title: "",
-    trade_type: "Builder",
+    trade_type: "Carpentry (LBP)",
     location: "",
     budget: "",
     description: "",
@@ -143,26 +144,15 @@ export default function PostJobPage() {
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Trade Type</label>
                 <select name="trade_type" value={formData.trade_type} onChange={handleChange} className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white focus:outline-none focus:border-orange-500 transition-colors">
-                  <option value="Builder">Builder</option>
-                  <option value="Bricklaying / Blocklaying">Bricklaying / Blocklaying</option>
-                  <option value="Carpentry">Carpentry</option>
-                  <option value="Concreting">Concreting</option>
-                  <option value="Drainlaying">Drainlaying</option>
-                  <option value="Electrical">Electrical</option>
-                  <option value="Fencing">Fencing</option>
-                  <option value="Flooring">Flooring</option>
-                  <option value="Glazing">Glazing</option>
-                  <option value="HVAC / Air Conditioning">HVAC / Air Conditioning</option>
-                  <option value="Landscaping">Landscaping</option>
-                  <option value="Painting & Decorating">Painting & Decorating</option>
-                  <option value="Plasterboard Fixing">Plasterboard Fixing</option>
-                  <option value="Plasterboard Stopping">Plasterboard Stopping</option>
-                  <option value="Plumbing">Plumbing</option>
-                  <option value="Roofing">Roofing</option>
-                  <option value="Scaffolding">Scaffolding</option>
-                  <option value="Tiling">Tiling</option>
-                  <option value="Waterproofing">Waterproofing</option>
-                  <option value="Other">Other</option>
+                  {NZ_TRADE_GROUPS.map((group) => (
+                    <optgroup key={group.category} label={group.category} className="bg-slate-950 text-slate-400">
+                      {group.trades.map((trade) => (
+                        <option key={trade.value} value={trade.value} className="bg-slate-950 text-white">
+                          {trade.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
                 </select>
               </div>
 
