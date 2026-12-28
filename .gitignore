@@ -7,3 +7,4 @@ node_modules
 supabase/.temp
 node_modules
 .env.local
+backups/
