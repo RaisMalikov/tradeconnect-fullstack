@@ -10,13 +10,11 @@ export default function Navbar() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // 1. Check current active session on mount
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setLoading(false);
     });
 
-    // 2. Listen for real-time auth state updates (sign in, sign out)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       setLoading(false);
@@ -46,12 +44,15 @@ export default function Navbar() {
         {loading ? (
           <div className="h-8 w-20 bg-slate-800 animate-pulse rounded-lg" />
         ) : user ? (
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <Link href="/post-job" className="text-xs font-black uppercase tracking-wider bg-orange-600 hover:bg-orange-500 text-white py-2 px-4 rounded-lg transition-all shadow-[0_0_10px_rgba(234,88,12,0.2)]">
               + Post Tender
             </Link>
             <Link href="/dashboard" className="text-xs font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-white py-2 px-4 rounded-lg hover:bg-slate-800 transition-all">
               Dashboard
+            </Link>
+            <Link href="/profile" className="text-xs font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-white py-2 px-4 rounded-lg hover:bg-slate-800 transition-all">
+              Profile
             </Link>
             <button 
               onClick={handleSignOut}
