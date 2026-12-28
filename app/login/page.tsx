@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 
@@ -10,6 +11,7 @@ export default function LoginPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
@@ -35,6 +37,12 @@ export default function LoginPage() {
       return;
     }
 
+    if (!acceptedTerms) {
+      setErrorMsg("Please agree to the Terms & Conditions and Privacy Policy to continue.");
+      setLoading(false);
+      return;
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -42,6 +50,7 @@ export default function LoginPage() {
         emailRedirectTo: `${window.location.origin}/profile`,
         data: {
           full_name: fullName.trim(),
+          terms_accepted_at: new Date().toISOString(),
         },
       },
     });
@@ -152,6 +161,37 @@ export default function LoginPage() {
               className="w-full bg-slate-900 border border-slate-700 p-4 rounded-xl text-white outline-none focus:border-orange-500 transition-all"
             />
           </div>
+
+          {mode === "signup" && (
+            <label className="flex items-start gap-3 text-sm text-slate-400 pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                required
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-1 h-4 w-4 accent-orange-500 rounded border-slate-700 bg-slate-900"
+              />
+              <span>
+                I agree to the{" "}
+                <Link
+                  href="/terms"
+                  target="_blank"
+                  className="text-orange-500 hover:underline font-semibold"
+                >
+                  Terms &amp; Conditions
+                </Link>{" "}
+                and{" "}
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  className="text-orange-500 hover:underline font-semibold"
+                >
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+          )}
 
           <button
             type="submit"
