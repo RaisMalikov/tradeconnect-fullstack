@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,6 +21,22 @@ export default function LoginPage() {
     setLoading(true);
     setErrorMsg("");
     setInfoMsg("");
+
+    if (mode === "forgot") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+
+      if (error) {
+        setErrorMsg(error.message);
+      } else {
+        setInfoMsg(
+          "Password reset link sent! Please check your email and follow the instructions."
+        );
+      }
+      setLoading(false);
+      return;
+    }
 
     if (mode === "signin") {
       const { error } = await supabase.auth.signInWithPassword({
@@ -78,7 +94,7 @@ export default function LoginPage() {
               setInfoMsg("");
             }}
             className={`py-2.5 rounded-lg text-sm font-bold transition-all ${
-              mode === "signin"
+              mode === "signin" || mode === "forgot"
                 ? "bg-orange-600 text-white"
                 : "text-slate-400 hover:text-white"
             }`}
@@ -103,7 +119,11 @@ export default function LoginPage() {
         </div>
 
         <h1 className="text-3xl font-black text-white mb-6 text-center">
-          {mode === "signin" ? "Welcome Back" : "Create Account"}
+          {mode === "signin"
+            ? "Welcome Back"
+            : mode === "signup"
+              ? "Create Account"
+              : "Reset Password"}
         </h1>
 
         {errorMsg && (
@@ -148,19 +168,36 @@ export default function LoginPage() {
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-bold text-slate-400 mb-2">
-              Password
-            </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 p-4 rounded-xl text-white outline-none focus:border-orange-500 transition-all"
-            />
-          </div>
+          {mode !== "forgot" && (
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm font-bold text-slate-400">
+                  Password
+                </label>
+                {mode === "signin" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("forgot");
+                      setErrorMsg("");
+                      setInfoMsg("");
+                    }}
+                    className="text-xs font-semibold text-orange-500 hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 p-4 rounded-xl text-white outline-none focus:border-orange-500 transition-all"
+              />
+            </div>
+          )}
 
           {mode === "signup" && (
             <label className="flex items-start gap-3 text-sm text-slate-400 pt-1 cursor-pointer">
@@ -201,11 +238,29 @@ export default function LoginPage() {
             {loading
               ? mode === "signin"
                 ? "Signing in..."
-                : "Creating account..."
+                : mode === "signup"
+                  ? "Creating account..."
+                  : "Sending reset link..."
               : mode === "signin"
                 ? "Sign In"
-                : "Create Account"}
+                : mode === "signup"
+                  ? "Create Account"
+                  : "Send Reset Link"}
           </button>
+
+          {mode === "forgot" && (
+            <button
+              type="button"
+              onClick={() => {
+                setMode("signin");
+                setErrorMsg("");
+                setInfoMsg("");
+              }}
+              className="w-full text-sm text-slate-400 hover:text-white font-semibold pt-2"
+            >
+              &larr; Back to Sign In
+            </button>
+          )}
         </form>
       </div>
     </main>

@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin', '/dashboard', '/profile', '/login'],
+      disallow: ['/admin', '/dashboard', '/profile', '/login', '/reset-password'],
     },
     sitemap: 'https://www.tradieconnects.co.nz/sitemap.xml',
   };
