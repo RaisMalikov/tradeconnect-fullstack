@@ -56,6 +56,19 @@ export default function SubmitQuotePage() {
       setError(insertError.message);
       setIsSubmitting(false);
     } else {
+      try {
+        await fetch("/api/notify-quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jobId,
+            price: formData.price,
+            message: formData.message,
+          }),
+        });
+      } catch (err) {
+        console.error("Notification error:", err);
+      }
       alert("Quote submitted successfully!");
       router.push(`/jobs/${jobId}`);
       router.refresh();
